@@ -41,6 +41,92 @@ Endpoints:
 - `POST /v1/partners/:partnerId/financing-decisions`
   - Evaluate if a payment is financeable.
 
+### Usage Examples
+
+Base URL:
+
+```bash
+http://localhost:3000/v1
+```
+
+1. Read seeded partner config (`demo_agency`)
+
+```bash
+curl -sS \
+  http://localhost:3000/v1/partners/demo_agency/rules-config
+```
+
+2. Create or replace config for a partner
+
+```bash
+curl -sS -X PUT \
+  http://localhost:3000/v1/partners/partner_x/rules-config \
+  -H 'content-type: application/json' \
+  -d '{
+    "fields": {
+      "paymentMethod": { "type": "string", "required": true, "enumValues": ["ach", "credit_card", "google_wallet"] },
+      "businessType": { "type": "string", "required": true },
+      "state": { "type": "string", "required": false }
+    },
+    "rules": [
+      {
+        "id": "deny_google_wallet_hotel_over_100k",
+        "effect": "deny",
+        "match": "all",
+        "conditions": [
+          { "field": "attributes.paymentMethod", "operator": "eq", "value": "google_wallet" },
+          { "field": "attributes.businessType", "operator": "eq", "value": "hotel" },
+          { "field": "amount", "operator": "gt", "value": 100000 }
+        ],
+        "message": "Google Wallet payments above $100,000 are not financeable for hotel policies."
+      }
+    ],
+    "financing": {
+      "defaultTermMonths": 12,
+      "defaultPaymentFrequency": "monthly",
+      "allowedTermMonths": [6, 12],
+      "allowedPaymentFrequencies": ["monthly", "quarterly"]
+    }
+  }'
+```
+
+3. Evaluate a financeable request
+
+```bash
+curl -sS -X POST \
+  http://localhost:3000/v1/partners/demo_agency/financing-decisions \
+  -H 'content-type: application/json' \
+  -d '{
+    "amount": 1200,
+    "attributes": {
+      "paymentMethod": "ach",
+      "businessType": "retail",
+      "state": "CA"
+    }
+  }'
+```
+
+4. Evaluate a non-financeable request
+
+```bash
+curl -sS -X POST \
+  http://localhost:3000/v1/partners/demo_agency/financing-decisions \
+  -H 'content-type: application/json' \
+  -d '{
+    "amount": 150000,
+    "attributes": {
+      "paymentMethod": "google_wallet",
+      "businessType": "hotel"
+    }
+  }'
+```
+
+Expected behavior:
+
+- Response always includes `financeable`.
+- If `financeable = true`, `summary` contains installment details.
+- If `financeable = false`, `errors` and `requiredActions` explain why.
+
 ## 5. Configurability Model
 
 Each partner config contains:

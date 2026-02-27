@@ -18,7 +18,6 @@ async function bootstrap(): Promise<void> {
     .setDescription(
       'Configurable B2B rules engine for policy financing eligibility and installment summaries.',
     )
-    .addServer('/v1', 'API v1 base path')
     .setVersion('1.0.0')
     .build();
 
