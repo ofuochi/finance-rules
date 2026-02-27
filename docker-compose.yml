@@ -1,0 +1,11 @@
+services:
+  financing-rules-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: applied-pay-financing-rules-api:local
+    container_name: applied-pay-financing-rules-api
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
